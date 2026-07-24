@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ДайВинчик x NextGen — Космический Бот Знакомств</title>
+    
+    <!-- Шрифты и Иконки -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Syne:wght@700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            /* Цветовая палитра */
+            --bg-deep: #05070e;
+            --card-glass: rgba(15, 20, 35, 0.5);
+            --card-border: rgba(255, 255, 255, 0.06);
+            --card-hover-border: rgba(244, 63, 94, 0.4);
+            --accent-pink: #f43f5e;
+            --accent-purple: #a855f7;
+            --accent-cyan: #06b6d4;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            
+            /* Градиенты */
+            --grad-primary: linear-gradient(135deg, #f43f5e 0%, #a855f7 50%, #6366f1 100%);
+            --grad-glow: linear-gradient(135deg, rgba(244, 63, 94, 0.4), rgba(168, 85, 247, 0.4));
+            
+            /* Радиусы */
+            --radius-card: 28px;
+            --radius-pill: 999px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+            scroll-behavior: smooth;
+        }
+
+        body {
+            background-color: var(--bg-deep);
+            color: var(--text-main);
+            overflow-x: hidden;
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Общие контейнеры */
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 5%;
+            position: relative;
+            z-index: 1;
+        }
+
+        section { padding: clamp(60px, 10vw, 120px) 0; position: relative; }
+
+        /* Эффекты появления при скролле */
+        .reveal {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.8s cubic-bezier(0.165, 0.84, 0.44, 1);
+        }
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Фоновые эффекты */
+        #cursor-glow {
+            position: fixed; top: 0; left: 0; width: 50vw; height: 50vw;
+            margin-top: -25vw; margin-left: -25vw;
+            background: radial-gradient(circle, rgba(244,63,94,0.08) 0%, rgba(168,85,247,0.03) 45%, transparent 70%);
+            border-radius: 50%; pointer-events: none; z-index: -1;
+            transition: transform 0.2s ease-out;
+        }
+        #stars-canvas, #particles {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none;
+        }
+        #stars-canvas { z-index: -3; }
+        #particles { z-index: -2; }
+
+        .orb {
+            position: fixed; border-radius: 50%; filter: blur(150px); z-index: -1; pointer-events: none; opacity: 0.25;
+            animation: floatOrb 15s infinite ease-in-out alternate;
+        }
+        .orb-1 { top: -10%; left: 10%; width: 40vw; height: 40vw; background: #f43f5e; }
+        .orb-2 { bottom: 10%; right: 5%; width: 50vw; height: 50vw; background: #7c3aed; animation-delay: -7s; }
+
+        @keyframes floatOrb {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(5vw, -5vh) scale(1.1); }
+        }
+
+        /* Шапка */
+        header {
+            position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+            padding: 20px 0; transition: all 0.3s ease;
+        }
+        header.scrolled {
+            background: rgba(5, 7, 14, 0.75); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--card-border); padding: 12px 0;
+        }
+        .nav-inner { display: flex; justify-content: space-between; align-items: center; }
+
+        .logo {
+            display: flex; align-items: center; gap: 12px; text-decoration: none; color: #fff;
+            font-family: 'Syne', sans-serif; font-weight: 800; font-size: clamp(1.1rem, 2vw, 1.35rem); letter-spacing: -0.02em;
+        }
+        .logo-icon {
+            width: clamp(36px, 4vw, 42px); height: clamp(36px, 4vw, 42px); border-radius: 12px;
+            background: var(--grad-primary); display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 0 20px rgba(244, 63, 94, 0.4);
+        }
+        
+        .nav-links { display: flex; gap: clamp(16px, 3vw, 32px); list-style: none; }
+        .nav-links a { color: var(--text-muted); text-decoration: none; font-size: 0.95rem; font-weight: 600; transition: color 0.2s; }
+        .nav-links a:hover { color: #fff; }
+
+        .header-actions { display: flex; gap: 16px; align-items: center; }
+        .status-badge {
+            background: rgba(0, 255, 136, 0.1); border: 1px solid rgba(0, 255, 136, 0.2);
+            color: #00ff88; padding: 6px 14px; border-radius: var(--radius-pill);
+            font-size: 0.8rem; display: flex; align-items: center; gap: 8px; font-weight: 600;
+        }
+        .status-dot {
+            width: 6px; height: 6px; background-color: #00ff88; border-radius: 50%;
+            animation: pulse-green 2s infinite;
+        }
+        @keyframes pulse-green {
+            0% { box-shadow: 0 0 0 0 rgba(0, 255, 136, 0.5); }
+            70% { box-shadow: 0 0 0 6px rgba(0, 255, 136, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(0, 255, 136, 0); }
+        }
+
+        /* Кнопки */
+        .btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            padding: clamp(12px, 2vw, 16px) clamp(24px, 4vw, 36px);
+            border-radius: var(--radius-pill); font-weight: 700; font-size: clamp(0.9rem, 1.5vw, 1.05rem);
+            text-decoration: none; transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: none; cursor: pointer; white-space: nowrap;
+        }
+        .btn-primary {
+            background: var(--grad-primary); color: #fff;
+            box-shadow: 0 10px 25px -8px rgba(244, 63, 94, 0.6);
+        }
+        .btn-primary:hover { transform: translateY(-3px) scale(1.02); box-shadow: 0 15px 35px -8px rgba(244, 63, 94, 0.8); }
+        .btn-glass {
+            background: rgba(255, 255, 255, 0.05); color: #fff; border: 1px solid var(--card-border);
+            backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+        }
+        .btn-glass:hover {
+            background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.2);
+            transform: translateY(-3px); box-shadow: 0 10px 25px -5px rgba(255, 255, 255, 0.1);
+        }
+
+        /* Hero Секция */
+        .hero { min-height: 100vh; display: flex; align-items: center; padding-top: 120px; }
+        .hero-grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 40px; align-items: center; }
+        
+        .badge-pill {
+            display: inline-flex; align-items: center; gap: 8px; padding: 6px 16px;
+            border-radius: var(--radius-pill); background: rgba(244, 63, 94, 0.1);
+            border: 1px solid rgba(244, 63, 94, 0.2); color: #fb7185; font-size: 0.85rem;
+            font-weight: 700; margin-bottom: clamp(16px, 3vw, 24px);
+        }
+        .badge-ping { width: 6px; height: 6px; background: #f43f5e; border-radius: 50%; box-shadow: 0 0 10px #f43f5e; animation: ping 1.5s infinite; }
+        @keyframes ping { 75%, 100% { transform: scale(2.5); opacity: 0; } }
+
+        .hero h1 {
+            font-family: 'Syne', sans-serif; font-size: clamp(2.5rem, 5vw, 4.8rem);
+            font-weight: 800; line-height: 1.1; letter-spacing: -0.03em; margin-bottom: clamp(16px, 3vw, 24px);
+        }
+        .hero h1 span { background: var(--grad-primary); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .hero p {
+            font-size: clamp(1rem, 1.5vw, 1.2rem); color: var(--text-muted);
+            margin-bottom: clamp(24px, 4vw, 36px); max-width: 540px; line-height: 1.7;
+        }
+        .hero-btns { display: flex; gap: 16px; flex-wrap: wrap; }
+
+        /* Мокап телефона */
+        .phone-wrapper { position: relative; display: flex; justify-content: center; animation: floatPhone 6s infinite ease-in-out; }
+        @keyframes floatPhone { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-15px); } }
+
+        .phone-card {
+            width: 100%; max-width: 320px; background: rgba(10, 14, 26, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 36px; padding: 20px;
+            box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.8), inset 0 0 20px rgba(255,255,255,0.02);
+            backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); display: flex; flex-direction: column;
+        }
+        .phone-header {
+            display: flex; align-items: center; justify-content: space-between; padding-bottom: 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05); margin-bottom: 16px;
+        }
+        .phone-title { display: flex; align-items: center; gap: 12px; }
+        .phone-avatar {
+            width: 38px; height: 38px; background: var(--grad-primary); border-radius: 50%;
+            display: flex; align-items: center; justify-content: center; font-size: 1rem;
+        }
+        .chat-body { display: flex; flex-direction: column; gap: 12px; min-height: 220px; flex-grow: 1; }
+        .msg {
+            padding: 12px 16px; border-radius: 20px; font-size: 0.85rem; max-width: 85%;
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; opacity: 0;
+        }
+        @keyframes popIn { from { opacity: 0; transform: scale(0.9) translateY(5px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+        
+        .msg-bot { background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.05); align-self: flex-start; border-bottom-left-radius: 6px; color: #e2e8f0; }
+        .msg-user { background: var(--grad-primary); align-self: flex-end; border-bottom-right-radius: 6px; color: #fff; font-weight: 500; }
+        
+        .chat-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: auto; padding-top: 16px; }
+        .chat-btn {
+            background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.08); color: var(--text-muted);
+            padding: 10px; border-radius: 12px; font-size: 0.75rem; font-weight: 600; cursor: pointer; transition: all 0.2s; text-align: center;
+        }
+        .chat-btn:hover { background: rgba(244, 63, 94, 0.15); color: #fff; border-color: rgba(244, 63, 94, 0.3); transform: scale(1.02); }
+
+        /* Статистика */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: clamp(16px, 3vw, 24px); margin-top: -30px; }
+        .stat-card {
+            background: var(--card-glass); border: 1px solid var(--card-border); padding: clamp(24px, 4vw, 32px) 20px;
+            border-radius: var(--radius-card); text-align: center; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+            transition: transform 0.3s ease;
+        }
+        .stat-card:hover { transform: translateY(-5px); border-color: rgba(255,255,255,0.1); }
+        .stat-number { font-family: 'Syne', sans-serif; font-size: clamp(2.2rem, 4vw, 3rem); font-weight: 900; color: #fff; margin-bottom: 4px; }
+        .stat-label { color: var(--text-muted); font-size: clamp(0.85rem, 1.5vw, 0.95rem); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+
+        /* Заголовки секций */
+        .section-header { text-align: center; max-width: 600px; margin: 0 auto clamp(40px, 8vw, 60px); }
+        .section-tag { color: #f43f5e; font-size: 0.8rem; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 16px; display: inline-block; }
+        .section-title { font-family: 'Syne', sans-serif; font-size: clamp(2rem, 4vw, 3.2rem); font-weight: 800; line-height: 1.15; letter-spacing: -0.02em; }
+
+        /* Сетка Возможностей */
+        .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: clamp(16px, 3vw, 24px); }
+        .tilt-card {
+            background: var(--card-glass); border: 1px solid var(--card-border); border-radius: var(--radius-card);
+            padding: clamp(24px, 4vw, 36px); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+            transition: all 0.4s ease; position: relative; overflow: hidden;
+        }
+        .tilt-card::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+            background: var(--grad-primary); opacity: 0; transition: opacity 0.4s;
+        }
+        .tilt-card:hover::before { opacity: 1; }
+        .tilt-card:hover { border-color: var(--card-hover-border); transform: translateY(-6px); box-shadow: 0 20px 40px -10px rgba(0,0,0,0.5); }
+        .card-icon-box {
+            width: 56px; height: 56px; border-radius: 18px; background: rgba(244, 63, 94, 0.08);
+            border: 1px solid rgba(244, 63, 94, 0.2); display: flex; align-items: center; justify-content: center;
+            font-size: 1.5rem; margin-bottom: 24px; color: #f43f5e;
+        }
+        .tilt-card h3 { font-size: clamp(1.2rem, 2vw, 1.35rem); font-weight: 700; margin-bottom: 12px; }
+        .tilt-card p { color: var(--text-muted); font-size: 0.95rem; line-height: 1.6; }
+
+        /* Интерактивное Демо */
+        .demo-wrapper { max-width: 380px; margin: 0 auto; perspective: 1000px; }
+        .interactive-card {
+            background: rgba(15, 20, 35, 0.7); backdrop-filter: blur(24px); border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 36px; padding: 20px; text-align: center; box-shadow: 0 25px 50px rgba(0,0,0,0.5);
+            transition: transform 0.1s ease-out; transform-style: preserve-3d;
+        }
+        .card-avatar {
+            width: 100%; height: clamp(250px, 40vw, 320px); border-radius: 24px; background: linear-gradient(45deg, #1f1c2c, #928dab);
+            display: flex; align-items: center; justify-content: center; font-size: 5rem; margin-bottom: 20px; overflow: hidden;
+        }
+        .card-info h3 { font-size: 1.5rem; font-weight: 800; margin-bottom: 4px; }
+        .card-info p { color: var(--text-muted); font-size: 0.95rem; margin-bottom: 24px; }
+        
+        .card-actions { display: flex; justify-content: center; gap: 20px; }
+        .action-btn {
+            width: clamp(56px, 8vw, 65px); height: clamp(56px, 8vw, 65px); border-radius: 50%; border: none; background: rgba(255, 255, 255, 0.05);
+            color: #fff; font-size: clamp(1.2rem, 2vw, 1.5rem); cursor: pointer; transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: flex; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,0.05);
+        }
+        .action-btn.dislike:hover { background: #ff4757; border-color: #ff4757; transform: scale(1.1) rotate(-8deg); box-shadow: 0 10px 20px rgba(255,71,87,0.3); }
+        .action-btn.like:hover { background: #2ed573; border-color: #2ed573; transform: scale(1.1) rotate(8deg); box-shadow: 0 10px 20px rgba(46,213,115,0.3); }
+        .action-btn.star:hover { background: #eccc68; border-color: #eccc68; transform: scale(1.1) translateY(-5px); box-shadow: 0 10px 20px rgba(236,204,104,0.3); }
+
+        .swipe-left { animation: swipeLeft 0.5s forwards; }
+        .swipe-right { animation: swipeRight 0.5s forwards; }
+        @keyframes swipeLeft { to { transform: translateX(-150px) rotate(-15deg); opacity: 0; } }
+        @keyframes swipeRight { to { transform: translateX(150px) rotate(15deg); opacity: 0; } }
+
+        /* Шаги (Как это работает) */
+        .steps-wrapper { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: clamp(16px, 3vw, 24px); }
+        .step-item {
+            background: var(--card-glass); border: 1px solid var(--card-border); border-radius: var(--radius-card);
+            padding: 32px 24px; text-align: center; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); transition: transform 0.3s;
+        }
+        .step-item:hover { transform: translateY(-5px); border-color: var(--card-hover-border); }
+        .step-badge {
+            width: 54px; height: 54px; border-radius: 50%; background: var(--grad-primary); color: #fff;
+            font-weight: 800; font-size: 1.3rem; display: flex; align-items: center; justify-content: center;
+            margin: 0 auto 20px; box-shadow: 0 10px 20px rgba(244, 63, 94, 0.4);
+        }
+        .step-item h4 { font-size: 1.15rem; margin-bottom: 10px; font-weight: 700; }
+        .step-item p { font-size: 0.9rem; color: var(--text-muted); line-height: 1.5; }
+
+        /* Баннер Автора */
+        .creator-section { padding-top: 0; }
+        .creator-banner {
+            background: linear-gradient(135deg, rgba(244, 63, 94, 0.1) 0%, rgba(168, 85, 247, 0.1) 100%);
+            border: 1px solid rgba(244, 63, 94, 0.2); border-radius: var(--radius-card); padding: clamp(24px, 5vw, 40px);
+            display: flex; align-items: center; justify-content: space-between; gap: 24px; backdrop-filter: blur(16px);
+            flex-wrap: wrap;
+        }
+        .creator-info { display: flex; align-items: center; gap: 20px; }
+        .creator-avatar {
+            width: clamp(60px, 8vw, 72px); height: clamp(60px, 8vw, 72px); border-radius: 50%; background: var(--grad-primary);
+            display: flex; align-items: center; justify-content: center; font-size: 1.8rem; font-weight: 800;
+            box-shadow: 0 0 25px rgba(244, 63, 94, 0.5); flex-shrink: 0;
+        }
+        .creator-details h3 { font-size: clamp(1.2rem, 2.5vw, 1.4rem); font-weight: 800; margin-bottom: 4px; }
+        .creator-details p { color: var(--text-muted); font-size: 0.95rem; }
+
+        /* Подвал */
+        footer { border-top: 1px solid var(--card-border); padding: 60px 0 30px; background: rgba(5, 7, 14, 0.8); }
+        .footer-content { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 24px; margin-bottom: 40px; }
+        .footer-love { text-align: center; padding-top: 24px; border-top: 1px solid rgba(255, 255, 255, 0.05); font-size: 0.85rem; color: var(--text-muted); }
+        .love-tag {
+            display: inline-block; font-weight: 700; font-size: 0.9rem; letter-spacing: 0.05em;
+            background: linear-gradient(135deg, #f43f5e 0%, #ec4899 100%); -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent; margin-top: 8px;
+        }
+
+        /* Медиа-запросы (Мобильная адаптация) */
+        @media (max-width: 992px) {
+            .hero-grid { grid-template-columns: 1fr; text-align: center; gap: 60px; }
+            .hero p { margin: 0 auto clamp(24px, 4vw, 36px); }
+            .hero-btns { justify-content: center; }
+            .phone-wrapper { order: 2; }
+            .creator-banner { flex-direction: column; text-align: center; justify-content: center; }
+            .creator-info { flex-direction: column; }
+        }
+        @media (max-width: 768px) {
+            .nav-links { display: none; } /* Скрываем ссылки на мобильных для чистоты, оставляем кнопку Старт */
+            .status-badge { display: none; }
+            .footer-content { flex-direction: column; text-align: center; justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Фоны -->
+    <div id="cursor-glow"></div>
+    <canvas id="stars-canvas"></canvas>
+    <canvas id="particles"></canvas>
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+
+    <!-- Шапка -->
+    <header id="navbar">
+        <div class="container nav-inner">
+            <a href="#" class="logo">
+                <div class="logo-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+                </div>
+                ДайВинчик x NextGen
+            </a>
+
+            <ul class="nav-links">
+                <li><a href="#features">Возможности</a></li>
+                <li><a href="#demo">Демо</a></li>
+                <li><a href="#how-it-works">Инструкция</a></li>
+            </ul>
+
+            <div class="header-actions">
+                <div class="status-badge">
+                    <div class="status-dot"></div> Активен
+                </div>
+                <a href="https://t.me/DayVenchcikBot" target="_blank" class="btn btn-primary" style="padding: 10px 20px; font-size: 0.9rem;">
+                    <i class="fa-paper-plane fa-brands"></i> Старт
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Главный экран -->
+    <section class="hero">
+        <div class="container hero-grid">
+            <div class="hero-text reveal">
+                <div class="badge-pill">
+                    <span class="badge-ping"></span>
+                    Официальный Telegram Бот
+                </div>
+                <h1>Знакомства <span>нового поколения</span></h1>
+                <p>Умный ассистент мгновенно найдет интересных собеседников, людей поблизости и с похожими интересами без долгих ожиданий.</p>
+
+                <div class="hero-btns">
+                    <a href="https://t.me/DayVenchcikBot" target="_blank" class="btn btn-primary">
+                        <i class="fa-paper-plane fa-brands"></i> Открыть Бота
+                    </a>
+                    <a href="#demo" class="btn btn-glass">
+                        Смотреть Демо
+                    </a>
+                </div>
+            </div>
+
+            <div class="phone-wrapper reveal" style="transition-delay: 0.2s;">
+                <div class="phone-card">
+                    <div class="phone-header">
+                        <div class="phone-title">
+                            <div class="phone-avatar">🍷</div>
+                            <div>
+                                <h5 style="font-size: 0.9rem; font-weight: 700;">ДайВинчик Бот</h5>
+                                <p style="font-size: 0.75rem; color: #10b981;">bot online</p>
+                            </div>
+                        </div>
+                        <span style="font-size: 0.8rem; color: var(--text-muted);">Telegram</span>
+                    </div>
+
+                    <div class="chat-body" id="chat-box">
+                        <div class="msg msg-bot" style="opacity:1;">
+                            👋 Привет! Выберите действие ниже, чтобы протестировать скорость бота:
+                        </div>
+                    </div>
+
+                    <div class="chat-actions">
+                        <div class="chat-btn" onclick="simBot('like')">❤️ Лайкнуть</div>
+                        <div class="chat-btn" onclick="simBot('match')">🔥 Мэтч</div>
+                        <div class="chat-btn" onclick="simBot('boost')">🚀 Буст</div>
+                        <div class="chat-btn" onclick="simBot('geo')">📍 Гео</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Статистика -->
+    <div class="container reveal">
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-number" data-target="25000">0</div>
+                <div class="stat-label">Пользователей</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" data-target="99.9">0</div>
+                <div class="stat-label">Аптайм (%)</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" data-target="150">0</div>
+                <div class="stat-label">Мэтчей в минуту</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Интерактивное Демо -->
+    <section id="demo" class="reveal">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-tag">Интерактив</span>
+                <h2 class="section-title">Попробуйте свайпы</h2>
+            </div>
+            
+            <div class="demo-wrapper">
+                <div class="interactive-card" id="demoCard">
+                    <div class="card-avatar" id="cardAvatar">
+                        <i class="fa-solid fa-user-astronaut" id="cardIcon"></i>
+                    </div>
+                    <div class="card-info">
+                        <h3 id="cardName">Алекс, 21</h3>
+                        <p id="cardBio">Люблю путешествия, код и атмосферные вечера ✨</p>
+                    </div>
+                    <div class="card-actions">
+                        <button class="action-btn dislike" id="btnDislike"><i class="fa-solid fa-xmark"></i></button>
+                        <button class="action-btn star" id="btnStar"><i class="fa-solid fa-star"></i></button>
+                        <button class="action-btn like" id="btnLike"><i class="fa-solid fa-heart"></i></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Возможности -->
+    <section id="features" class="reveal">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-tag">Преимущества</span>
+                <h2 class="section-title">Всё для идеальных коннектов</h2>
+            </div>
+
+            <div class="grid-3">
+                <div class="tilt-card">
+                    <div class="card-icon-box"><i class="fa-solid fa-location-dot"></i></div>
+                    <h3>Умный Поиск и Гео</h3>
+                    <p>Поиск анкет с учетом пола, возраста, города и точного расстояния в километрах благодаря точной геолокации.</p>
+                </div>
+                <div class="tilt-card">
+                    <div class="card-icon-box"><i class="fa-solid fa-bolt-lightning"></i></div>
+                    <h3>Мгновенный подбор</h3>
+                    <p>Наши алгоритмы подбирают кандидатов без задержек и долгих загрузок, обеспечивая быстрый результат.</p>
+                </div>
+                <div class="tilt-card">
+                    <div class="card-icon-box"><i class="fa-solid fa-shield-halved"></i></div>
+                    <h3>Приватно и безопасно</h3>
+                    <p>Полная защита данных, сквозная конфиденциальность диалогов и надежная модерация контента.</p>
+                </div>
+                <div class="tilt-card">
+                    <div class="card-icon-box"><i class="fa-solid fa-rocket"></i></div>
+                    <h3>Ежедневный Буст</h3>
+                    <p>Поднимайте свою анкету в самое начало выдачи абсолютно бесплатно один раз в сутки!</p>
+                </div>
+                <div class="tilt-card">
+                    <div class="card-icon-box"><i class="fa-solid fa-chart-line"></i></div>
+                    <h3>Раздел «Активность»</h3>
+                    <p>Просматривайте кто лайкнул вас, историю ваших симпатий, список мэтчей и недавних гостей профиля.</p>
+                </div>
+                <div class="tilt-card">
+                    <div class="card-icon-box"><i class="fa-solid fa-mobile-screen"></i></div>
+                    <h3>Удобный интерфейс</h3>
+                    <p>Интуитивное меню, кнопки быстрого ответа и плавный опыт использования прямо внутри мессенджера.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Инструкция -->
+    <section id="how-it-works" class="reveal">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-tag">Быстрый старт</span>
+                <h2 class="section-title">Как это работает?</h2>
+            </div>
+
+            <div class="steps-wrapper">
+                <div class="step-item">
+                    <div class="step-badge">1</div>
+                    <h4>Запуск бота</h4>
+                    <p>Жмите /start и проходите моментальную проверку.</p>
+                </div>
+                <div class="step-item">
+                    <div class="step-badge">2</div>
+                    <h4>Анкета</h4>
+                    <p>Укажите имя, возраст, город и загрузите лучшие фото.</p>
+                </div>
+                <div class="step-item">
+                    <div class="step-badge">3</div>
+                    <h4>Свайпы</h4>
+                    <p>Оценивайте анкеты людей поблизости с помощью кнопок.</p>
+                </div>
+                <div class="step-item">
+                    <div class="step-badge">4</div>
+                    <h4>Общение</h4>
+                    <p>Получайте взаимный мэтч и переходите к диалогу!</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Блок Автора -->
+    <section class="creator-section reveal">
+        <div class="container">
+            <div class="creator-banner">
+                <div class="creator-info">
+                    <div class="creator-avatar">M</div>
+                    <div class="creator-details">
+                        <h3>Разработчик Проекта</h3>
+                        <p>Создатель и главный архитектор бота — <b>@merinkaq</b></p>
+                    </div>
+                </div>
+                <a href="https://t.me/merinkaq" target="_blank" class="btn btn-glass">
+                    Связаться в Telegram
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Подвал -->
+    <footer>
+        <div class="container">
+            <div class="footer-content">
+                <a href="#" class="logo">
+                    <div class="logo-icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+                    </div>
+                    ДайВинчик x NextGen
+                </a>
+                <a href="https://t.me/DayVenchcikBot" target="_blank" class="btn btn-primary">
+                    Запустить Бота
+                </a>
+            </div>
+            <div class="footer-love">
+                <p>© 2026 ДайВинчик Community. Создано @merinkaq</p>
+                <div class="love-tag">i love my girl S</div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        /* 1. Глобальное отслеживание мыши (отключаем на мобильных для экономии батареи) */
+        const isMobile = window.innerWidth <= 768;
+        const cursorGlow = document.getElementById('cursor-glow');
+        
+        if (!isMobile) {
+            window.addEventListener('mousemove', (e) => {
+                cursorGlow.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
+            }, { passive: true });
+        } else {
+            cursorGlow.style.display = 'none';
+        }
+
+        /* 2. Липкая шапка */
+        const navbar = document.getElementById('navbar');
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 20) navbar.classList.add('scrolled');
+            else navbar.classList.remove('scrolled');
+        }, { passive: true });
+
+        /* 3. Анимация появления контента при скролле (Intersection Observer) */
+        const revealElements = document.querySelectorAll('.reveal');
+        const revealObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('active');
+                    revealObserver.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.1, rootMargin: "0px 0px -50px 0px" });
+        revealElements.forEach(el => revealObserver.observe(el));
+
+        /* 4. Симуляция Чата */
+        function simBot(action) {
+            const box = document.getElementById('chat-box');
+            let userMsg = '', botReply = '';
+
+            if (action === 'like') { userMsg = '❤️ Лайк'; botReply = '❤️ Вы оценили анкету. Ждем взаимности!'; }
+            else if (action === 'match') { userMsg = '🔥 Проверить Мэтчи'; botReply = '🎉 У вас новый мэтч! Начинайте общение.'; }
+            else if (action === 'boost') { userMsg = '🚀 Активировать Буст'; botReply = '🚀 Буст включен. Анкета поднята в топ на 30 мин.'; }
+            else if (action === 'geo') { userMsg = '📍 Моя Геолокация'; botReply = '📍 Гео обновлено. Ищем людей рядом с вами.'; }
+
+            // Очищаем и добавляем новые сообщения, чтобы сработала анимация popIn
+            box.innerHTML = '';
+            
+            const uDiv = document.createElement('div');
+            uDiv.className = 'msg msg-user';
+            uDiv.textContent = userMsg;
+            box.appendChild(uDiv);
+
+            setTimeout(() => {
+                const bDiv = document.createElement('div');
+                bDiv.className = 'msg msg-bot';
+                bDiv.textContent = botReply;
+                box.appendChild(bDiv);
+            }, 300);
+        }
+
+        /* 5. Анимация счетчиков (срабатывает при видимости) */
+        const statNumbers = document.querySelectorAll('.stat-number');
+        const statsObserver = new IntersectionObserver((entries) => {
+            if(entries[0].isIntersecting) {
+                statNumbers.forEach(stat => {
+                    const target = +stat.getAttribute('data-target');
+                    let count = 0;
+                    const speed = target / 40;
+                    const updateCount = () => {
+                        count += speed;
+                        if (count < target) {
+                            stat.innerText = target % 1 !== 0 ? count.toFixed(1) : Math.ceil(count).toLocaleString();
+                            requestAnimationFrame(updateCount);
+                        } else {
+                            stat.innerText = target % 1 !== 0 ? target : target.toLocaleString() + "+";
+                        }
+                    };
+                    updateCount();
+                });
+                statsObserver.disconnect();
+            }
+        });
+        if(statNumbers.length > 0) statsObserver.observe(statNumbers[0]);
+
+        /* 6. Интерактивные свайпы и Звуки (AudioContext) */
+        let audioCtx;
+        function playPopSound(freq = 400) {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            try {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.1);
+                gain.gain.setValueAtTime(0.15, audioCtx.currentTime); // Звук тише
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+                osc.connect(gain); gain.connect(audioCtx.destination);
+                osc.start(); osc.stop(audioCtx.currentTime + 0.1);
+            } catch(e) {}
+        }
+
+        const profiles = [
+            { name: "Алекс, 21", bio: "Люблю путешествия, музыку и вечерний город ✨", icon: "fa-user-astronaut" },
+            { name: "Елена, 19", bio: "Ищу компаньона для походов на концерты 🎶", icon: "fa-user-ninja" },
+            { name: "Максим, 23", bio: "Дизайн, кофе и длительные прогулки ☕", icon: "fa-user-tie" },
+            { name: "София, 20", bio: "Фотография, книги и хорошая атмосфера 📸", icon: "fa-user-graduate" }
+        ];
+        let profileIdx = 0;
+        const demoCard = document.getElementById('demoCard');
+        
+        function nextProfile(animationClass, soundFreq) {
+            playPopSound(soundFreq);
+            demoCard.classList.add(animationClass);
+            setTimeout(() => {
+                profileIdx = (profileIdx + 1) % profiles.length;
+                document.getElementById('cardName').textContent = profiles[profileIdx].name;
+                document.getElementById('cardBio').textContent = profiles[profileIdx].bio;
+                document.getElementById('cardIcon').className = `fa-solid ${profiles[profileIdx].icon}`;
+                demoCard.classList.remove(animationClass);
+            }, 300);
+        }
+
+        document.getElementById('btnDislike').addEventListener('click', () => nextProfile('swipe-left', 200));
+        document.getElementById('btnLike').addEventListener('click', () => nextProfile('swipe-right', 600));
+        document.getElementById('btnStar').addEventListener('click', () => nextProfile('swipe-right', 800));
+
+        /* 3D эффект на ПК */
+        if (!isMobile) {
+            demoCard.addEventListener('mousemove', (e) => {
+                const rect = demoCard.getBoundingClientRect();
+                const x = e.clientX - rect.left - rect.width / 2;
+                const y = e.clientY - rect.top - rect.height / 2;
+                demoCard.style.transform = `rotateX(${-y / 15}deg) rotateY(${x / 15}deg)`;
+            });
+            demoCard.addEventListener('mouseleave', () => {
+                demoCard.style.transform = `rotateX(0deg) rotateY(0deg)`;
+            });
+        }
+
+        /* 7. Оптимизированные Канвасы */
+        const starsCanvas = document.getElementById('stars-canvas');
+        const starsCtx = starsCanvas.getContext('2d', { alpha: false });
+        const particlesCanvas = document.getElementById('particles');
+        const particlesCtx = particlesCanvas.getContext('2d');
+
+        let stars = [], particles = [];
+
+        function initBackgrounds() {
+            const w = window.innerWidth;
+            const h = window.innerHeight;
+            starsCanvas.width = particlesCanvas.width = w;
+            starsCanvas.height = particlesCanvas.height = h;
+
+            // Меньше частиц на мобилках
+            const starCount = isMobile ? 60 : 150;
+            const particleCount = isMobile ? 15 : 35;
+
+            stars = Array.from({ length: starCount }, () => ({
+                x: Math.random() * w, y: Math.random() * h,
+                size: Math.random() * 1.5 + 0.3, alpha: Math.random(),
+                speed: Math.random() * 0.02 + 0.005, dir: Math.random() > 0.5 ? 1 : -1
+            }));
+
+            particles = Array.from({ length: particleCount }, () => ({
+                x: Math.random() * w, y: Math.random() * h,
+                r: Math.random() * 2 + 1, vx: (Math.random() - 0.5) * 0.5, vy: (Math.random() - 0.5) * 0.5,
+                alpha: Math.random() * 0.4 + 0.1
+            }));
+        }
+
+        function drawBackgrounds() {
+            // Отрисовка звезд (заливаем фон, так как alpha: false для скорости)
+            starsCtx.fillStyle = '#05070e';
+            starsCtx.fillRect(0, 0, starsCanvas.width, starsCanvas.height);
+            
+            for (let s of stars) {
+                s.alpha += s.speed * s.dir;
+                if (s.alpha >= 1 || s.alpha <= 0.1) s.dir *= -1;
+                starsCtx.fillStyle = `rgba(255, 255, 255, ${s.alpha})`;
+                starsCtx.beginPath();
+                starsCtx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+                starsCtx.fill();
+            }
+
+            // Отрисовка частиц
+            particlesCtx.clearRect(0, 0, particlesCanvas.width, particlesCanvas.height);
+            particlesCtx.fillStyle = 'rgba(0, 242, 254, 0.4)';
+            for (let p of particles) {
+                p.x += p.vx; p.y += p.vy;
+                if (p.x < 0 || p.x > particlesCanvas.width) p.vx *= -1;
+                if (p.y < 0 || p.y > particlesCanvas.height) p.vy *= -1;
+
+                particlesCtx.beginPath();
+                particlesCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                particlesCtx.fill();
+            }
+
+            requestAnimationFrame(drawBackgrounds);
+        }
+
+        window.addEventListener('resize', () => {
+            clearTimeout(window.resizeTimer);
+            window.resizeTimer = setTimeout(initBackgrounds, 200);
+        });
+        
+        initBackgrounds();
+        drawBackgrounds();
+    </script>
+</body>
+</html>
